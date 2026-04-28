@@ -1,0 +1,31 @@
+{
+  "name": "playwright-bdd-typescript",
+  "version": "1.0.0",
+  "description": "Playwright BDD framework with TypeScript, POM, hooks, and data-driven testing.",
+  "main": "index.js",
+  "scripts": {
+    "test": "cucumber-js --require-module ts-node/register --require ./src/tests/step-definitions/**/*.ts --require ./src/utils/hooks.ts ./tests/features/**/*.feature --format json:reports/cucumber_report.json || true",
+    "test:seq": "npm test && npm run report",
+    "test:parallel": "cucumber-js --require-module ts-node/register --require ./src/tests/step-definitions/**/*.ts --require ./src/utils/hooks.ts ./tests/features/**/*.feature --format json:reports/cucumber_report.json --parallel 4 && npm run report",
+    "report": "cross-env env=%env% node utils/generate-html-report.js && cross-env env=%env% node utils/generate-advanced-html-report.js",
+    "test:all": "npm test",
+    "posttest": "npm run report"
+  },
+  "author": "Alok Barman",
+  "license": "ISC",
+  "dependencies": {
+    "@cucumber/cucumber": "^9.0.0",
+    "@playwright/test": "^1.40.0",
+    "playwright": "^1.40.0"
+  },
+  "devDependencies": {
+    "@babel/register": "^7.28.6",
+    "@types/cucumber": "^6.0.1",
+    "@types/node": "^25.6.0",
+    "cross-env": "^10.1.0",
+    "cucumber-html-reporter": "^7.2.0",
+    "multiple-cucumber-html-reporter": "^3.10.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^6.0.3"
+  }
+}

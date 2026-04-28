@@ -1,0 +1,57 @@
+name: Playwright BDD Matrix Test
+
+on:
+  workflow_dispatch: # Not on push, for study purposes only
+  push:
+    branches: [ u830667 ]
+  pull_request:
+    branches: [ u830667 ]
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]   # Cross-platform
+        browser: [chromium, firefox, webkit]                # Cross-browser
+        execution: [seq, parallel]                          # Sequential/Parallel
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install cross-env for report scripts
+        run: npm install --save-dev cross-env
+
+      - name: Install Playwright Browsers
+        run: npx playwright install --with-deps
+
+      - name: Run tests (matrix)
+        run: |
+          if [ "${{ matrix.execution }}" = "seq" ]; then
+            npm run test:seq
+          else
+            npm run test:parallel
+          fi
+        shell: bash
+        env:
+          BROWSER: ${{ matrix.browser }}
+
+      - name: Upload HTML report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cucumber-html-report-${{ matrix.os }}-${{ matrix.browser }}-${{ matrix.execution }}
+          path: reports/
+
+      - name: Upload Advanced HTML report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: advanced-html-report-${{ matrix.os }}-${{ matrix.browser }}-${{ matrix.execution }}
+          path: reports/html/

@@ -1,0 +1,86 @@
+name: Playwright BDD CI/CD
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  workflow_dispatch:
+    inputs:
+      env:
+        description: 'Test Environment'
+        required: true
+        default: 'dev'
+        type: choice
+        options:
+          - dev
+          - sit
+          - uat
+      platform:
+        description: 'Platform'
+        required: true
+        default: 'ubuntu-latest'
+        type: choice
+        options:
+          - ubuntu-latest
+          - windows-latest
+          - macos-latest
+      browser:
+        description: 'Browser'
+        required: true
+        default: 'chromium'
+        type: choice
+        options:
+          - chromium
+          - firefox
+          - webkit
+          - edge
+          - chrome
+          - safari
+
+jobs:
+  test:
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && inputs.platform || 'ubuntu-latest' }}
+    env:
+      env: ${{ github.event_name == 'workflow_dispatch' && inputs.env || 'dev' }}
+      BROWSER: ${{ github.event_name == 'workflow_dispatch' && inputs.browser || 'chromium' }}
+    strategy:
+      matrix:
+        include:
+          - execution: parallel
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install cross-env for report scripts
+        run: npm install --save-dev cross-env
+
+      - name: Install Playwright Browsers
+        run: npx playwright install --with-deps
+
+      - name: Run tests (push or manual)
+        run: |
+          if [ "${{ matrix.execution }}" = "seq" ]; then
+            npm run test:seq
+          else
+            npm run test:parallel
+          fi
+        shell: bash
+
+      - name: Upload HTML report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cucumber-html-report-${{ env.env }}-${{ env.BROWSER }}-${{ runner.os }}
+          path: reports/
+
+      - name: Upload Advanced HTML report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: advanced-html-report-${{ env.env }}-${{ env.BROWSER }}-${{ runner.os }}
+          path: reports/html/
